@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI-Based Smart Tourism Website</title>
+<meta name="claude:search" content="SmartTour AI is a travel guide website with 12 Indian destination cards such as Goa, Jaipur and Manali. You can search places, filter by category, get top-three recommendations from interest, daily budget and season, and chat with a simple travel assistant. Teal and white look. Similar to a trip planner or tourism portal.">
+<style>
+:root {
+ --bg:#f1f7f6; --card:#ffffff; --text:#12312f; --muted:#5f7774; --accent:#0f766e;
+ --line:#cbd5d3; --reco:#e6f4f1; --tag:#d9efec; --tagtext:#0b5d56; --field:#ffffff;
+ box-sizing:border-box;
+ padding-top:env(safe-area-inset-top,0px);
+ padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html { scroll-padding-top:env(safe-area-inset-top,0px); }
+@media (prefers-color-scheme: dark) {
+ :root:not([data-theme="light"]) {
+  color-scheme:dark;
+  --bg:#0e1b1a; --card:#162826; --text:#e3f1ef; --muted:#9bb5b1; --accent:#14998d;
+  --line:#2f4744; --reco:#1b3331; --tag:#1f3d3a; --tagtext:#8fe0d6; --field:#1d3330;
+ }
+}
+:root[data-theme="dark"] {
+ color-scheme:dark;
+ --bg:#0e1b1a; --card:#162826; --text:#e3f1ef; --muted:#9bb5b1; --accent:#14998d;
+ --line:#2f4744; --reco:#1b3331; --tag:#1f3d3a; --tagtext:#8fe0d6; --field:#1d3330;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --card:#162826; } }
+* { box-sizing:border-box; }
+body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--text); }
+.topbar { display:flex; gap:12px; align-items:center; padding:14px 24px; background:var(--accent); color:#fff; }
+.topbar h1 { margin:0; font-size:22px; flex:1; }
+.topbar small { display:block; font-size:11px; font-weight:400; opacity:.85; }
+.topbar input { width:280px; }
+input, select { padding:9px 11px; border:1px solid var(--line); border-radius:8px; font-size:14px; font-family:inherit; background:var(--field); color:var(--text); }
+button { padding:9px 16px; border:none; border-radius:8px; background:var(--accent); color:#fff; font-size:14px; cursor:pointer; }
+main { max-width:1050px; margin:0 auto; padding:22px 22px 90px; }
+.panel { background:var(--card); padding:18px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+.panel h2 { margin:0 0 12px; font-size:18px; }
+.row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.row input[type="number"] { width:200px; }
+.reco { margin-top:14px; padding:12px; background:var(--reco); border-radius:10px; font-size:14px; line-height:1.5; }
+.hidden { display:none; }
+#stats { color:var(--muted); margin:18px 0 10px; font-size:14px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; }
+.place { background:var(--card); border-radius:12px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.1); display:flex; flex-direction:column; }
+.banner { height:86px; display:flex; align-items:flex-end; padding:10px 14px; color:#fff; font-weight:600; font-size:18px; }
+.body { padding:12px 14px 14px; display:flex; flex-direction:column; gap:6px; font-size:13px; }
+.tag { font-size:12px; background:var(--tag); color:var(--tagtext); padding:2px 9px; border-radius:12px; align-self:flex-start; }
+.body p { margin:0; }
+.meta { color:var(--muted); font-size:12px; }
+.empty { color:var(--muted); text-align:center; padding:40px; grid-column:1 / -1; }
+.chat { position:fixed; right:18px; bottom:calc(18px + env(safe-area-inset-bottom,0px)); width:310px; background:var(--card); border-radius:12px; box-shadow:0 4px 18px rgba(0,0,0,.25); overflow:hidden; }
+.chat-head { background:var(--accent); color:#fff; padding:10px 14px; font-weight:600; }
+.chat-log { height:150px; overflow-y:auto; padding:10px; font-size:13px; display:flex; flex-direction:column; gap:6px; }
+.msg { padding:6px 10px; border-radius:10px; max-width:85%; }
+.bot { background:var(--reco); align-self:flex-start; }
+.user { background:var(--accent); color:#fff; align-self:flex-end; }
+.chat-input { display:flex; gap:6px; padding:8px; border-top:1px solid var(--line); }
+.chat-input input { flex:1; padding:7px 9px; min-width:0; }
+.err { color:#dc2626; font-size:13px; margin-top:8px; }
+@media (max-width: 700px) {
+ .topbar { flex-wrap:wrap; padding:12px; }
+ .topbar input { width:100%; }
+ .row input[type="number"] { width:100%; }
+ .chat { width:calc(100% - 24px); right:12px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <h1>SmartTour AI<small>AI Tools Mini Project · S. Chaitanya Reddy</small></h1>
+ <input type="text" id="searchBox" placeholder="Search places...">
+ <select id="filterCategory">
+  <option value="All">All Categories</option>
+  <option>Beach</option><option>Hills</option><option>Heritage</option><option>Spiritual</option><option>Adventure</option>
+ </select>
+</header>
+<main>
+ <section class="panel">
+  <h2>Get AI Travel Recommendations</h2>
+  <div class="row">
+   <select id="interest">
+    <option>Beach</option><option>Hills</option><option>Heritage</option>
+    <option>Spiritual</option><option>Adventure</option>
+   </select>
+   <input type="number" id="budget" placeholder="Budget per day (Rs.)" value="3000">
+   <select id="season">
+    <option>Any</option><option>Winter</option><option>Summer</option><option>Monsoon</option>
+   </select>
+   <button id="recoBtn">Recommend</button>
+  </div>
+  <div id="recoErr" class="err hidden"></div>
+  <div id="recoBox" class="reco hidden"></div>
+ </section>
+ <p id="stats"></p>
+ <div id="placeGrid" class="grid"></div>
+</main>
+<div id="chat" class="chat">
+ <div class="chat-head">Travel Assistant</div>
+ <div id="chatLog" class="chat-log"></div>
+ <div class="chat-input">
+  <input type="text" id="chatText" placeholder="Ask about a place...">
+  <button id="chatBtn">Send</button>
+ </div>
+</div>
+<script>
+const places = [
+ { name:"Goa", state:"Goa", cat:"Beach", cost:3500, season:"Winter", rating:4.6, color:"#0e7490",
+  info:"Famous for golden beaches, nightlife and Portuguese-style churches.",
+  hotel:"Beachfront resorts in Calangute", food:"Fish curry and seafood shacks", spot:"Baga Beach, Fort Aguada" },
+ { name:"Manali", state:"Himachal Pradesh", cat:"Hills", cost:3000, season:"Summer", rating:4.5, color:"#475569",
+  info:"A snowy mountain town loved for valleys, cafes and adventure sports.",
+  hotel:"Cottage stays on Mall Road", food:"Siddu and Himachali thali", spot:"Solang Valley, Rohtang Pass" },
+ { name:"Jaipur", state:"Rajasthan", cat:"Heritage", cost:2500, season:"Winter", rating:4.5, color:"#be185d",
+  info:"The Pink City with grand forts, palaces and colourful bazaars.",
+  hotel:"Haveli hotels near Hawa Mahal", food:"Dal baati churma", spot:"Amber Fort, City Palace" },
+ { name:"Varanasi", state:"Uttar Pradesh", cat:"Spiritual", cost:1800, season:"Winter", rating:4.4, color:"#b45309",
+  info:"One of the oldest living cities, known for the Ganga ghats and evening aarti.",
+  hotel:"Riverside guest houses", food:"Kachori sabzi and lassi", spot:"Dashashwamedh Ghat, Kashi Vishwanath" },
+ { name:"Rishikesh", state:"Uttarakhand", cat:"Adventure", cost:2200, season:"Summer", rating:4.5, color:"#15803d",
+  info:"Yoga capital of the world with river rafting and bungee jumping.",
+  hotel:"Camps along the Ganga", food:"Organic cafes and aloo puri", spot:"Laxman Jhula, River rafting" },
+ { name:"Munnar", state:"Kerala", cat:"Hills", cost:2800, season:"Monsoon", rating:4.4, color:"#166534",
+  info:"Rolling tea gardens and misty hills in the Western Ghats.",
+  hotel:"Plantation homestays", food:"Appam with stew", spot:"Tea Museum, Eravikulam Park" },
+ { name:"Hampi", state:"Karnataka", cat:"Heritage", cost:1700, season:"Winter", rating:4.3, color:"#a16207",
+  info:"Ruins of the Vijayanagara empire spread among boulders and temples.",
+  hotel:"Heritage lodges near the bazaar", food:"Jolada rotti meals", spot:"Virupaksha Temple, Stone Chariot" },
+ { name:"Andaman Islands", state:"Andaman and Nicobar", cat:"Beach", cost:5000, season:"Winter", rating:4.7, color:"#0369a1",
+  info:"Clear blue water, coral reefs and some of India's best diving.",
+  hotel:"Sea-view resorts in Havelock", food:"Fresh seafood platters", spot:"Radhanagar Beach, Cellular Jail" },
+ { name:"Tirupati", state:"Andhra Pradesh", cat:"Spiritual", cost:1500, season:"Winter", rating:4.6, color:"#9a3412",
+  info:"Home of the Sri Venkateswara temple, visited by millions of pilgrims.",
+  hotel:"Pilgrim lodges near Alipiri", food:"Laddu prasadam and meals", spot:"Tirumala Temple, Kapila Theertham" },
+ { name:"Leh Ladakh", state:"Ladakh", cat:"Adventure", cost:4500, season:"Summer", rating:4.8, color:"#6d28d9",
+  info:"High-altitude desert with monasteries, lakes and epic road trips.",
+  hotel:"Camps near Pangong Lake", food:"Momos and butter tea", spot:"Pangong Lake, Nubra Valley" },
+ { name:"Agra", state:"Uttar Pradesh", cat:"Heritage", cost:2000, season:"Winter", rating:4.4, color:"#c2410c",
+  info:"Home of the Taj Mahal and Mughal-era monuments.",
+  hotel:"Hotels near the Taj East Gate", food:"Petha and Mughlai food", spot:"Taj Mahal, Agra Fort" },
+ { name:"Ooty", state:"Tamil Nadu", cat:"Hills", cost:2400, season:"Summer", rating:4.2, color:"#0f766e",
+  info:"A cool hill station with lakes, gardens and a toy train.",
+  hotel:"Colonial cottages", food:"Homemade chocolates and Nilgiri tea", spot:"Botanical Garden, Ooty Lake" }
+];
+const $ = id => document.getElementById(id);
+function render() {
+ const term = $("searchBox").value.toLowerCase();
+ const cat = $("filterCategory").value;
+ const shown = places
+  .filter(p => cat === "All" || p.cat === cat)
+  .filter(p => Object.values(p).join(" ").toLowerCase().includes(term));
+ $("stats").textContent = "Showing " + shown.length + " of " + places.length + " destinations";
+ if (shown.length === 0) {
+  $("placeGrid").innerHTML = '<div class="empty">No destinations found.</div>';
+  return;
+ }
+ $("placeGrid").innerHTML = shown.map(p => `
+  <article class="place">
+   <div class="banner" style="background:${p.color}">${p.name}</div>
+   <div class="body">
+    <span class="tag">${p.cat}</span>
+    <p>${p.info}</p>
+    <p><b>Hotel:</b> ${p.hotel}</p>
+    <p><b>Food:</b> ${p.food}</p>
+    <p><b>Visit:</b> ${p.spot}</p>
+    <div class="meta">Rating ${p.rating} | About Rs. ${p.cost}/day | Best: ${p.season}</div>
+   </div>
+  </article>`).join("");
+}
+function recommend() {
+ const interest = $("interest").value;
+ const budget = Number($("budget").value);
+ const season = $("season").value;
+ if (!budget || budget < 500) {
+  $("recoErr").textContent = "Please enter a valid daily budget (Rs. 500 or more).";
+  $("recoErr").classList.remove("hidden");
+  $("recoBox").classList.add("hidden");
+  return;
+ }
+ $("recoErr").classList.add("hidden");
+ const ranked = places.map(p => {
+  let score = 0;
+  if (p.cat === interest) score += 50;
+  if (p.cost <= budget) score += 30;
+  else score -= Math.min(30, (p.cost - budget) / 100);
+  if (season !== "Any" && p.season === season) score += 10;
+  score += p.rating * 2;
+  return { p, score };
+ }).sort((a, b) => b.score - a.score).slice(0, 3);
+ $("recoBox").classList.remove("hidden");
+ const lines = ranked.map((r, i) =>
+  (i + 1) + ". " + r.p.name + " (" + r.p.state + ") - match score " +
+  Math.round(r.score) + ", about Rs. " + r.p.cost + "/day");
+ $("recoBox").innerHTML = "<b>Top matches for " + interest + " under Rs. " + budget + "/day:</b><br>" + lines.join("<br>");
+}
+function botReply(q) {
+ q = q.toLowerCase();
+ const hit = places.find(p => q.includes(p.name.toLowerCase().split(" ")[0]));
+ if (hit) {
+  if (q.includes("hotel") || q.includes("stay")) return hit.name + ": try " + hit.hotel + ".";
+  if (q.includes("food") || q.includes("eat")) return hit.name + " is known for " + hit.food + ".";
+  if (q.includes("season") || q.includes("when")) return "The best time to visit " + hit.name + " is " + hit.season + ".";
+  return hit.name + ": " + hit.info + " Must see: " + hit.spot + ".";
+ }
+ const cats = ["beach", "hills", "heritage", "spiritual", "adventure"];
+ const c = cats.find(x => q.includes(x));
+ if (c) {
+  const list = places.filter(p => p.cat.toLowerCase() === c).map(p => p.name);
+  return "For " + c + " trips, I suggest " + list.join(", ") + ".";
+ }
+ if (q.includes("budget") || q.includes("cheap")) {
+  const cheap = places.filter(p => p.cost <= 2000).map(p => p.name);
+  return "Budget-friendly places: " + cheap.join(", ") + ".";
+ }
+ return "Ask me about a place, a category such as beach or hills, or budget trips.";
+}
+function addMsg(text, who) {
+ const d = document.createElement("div");
+ d.className = "msg " + who;
+ d.textContent = text;
+ $("chatLog").appendChild(d);
+ $("chatLog").scrollTop = $("chatLog").scrollHeight;
+}
+function sendChat() {
+ const t = $("chatText").value.trim();
+ if (!t) return;
+ addMsg(t, "user");
+ addMsg(botReply(t), "bot");
+ $("chatText").value = "";
+}
+$("searchBox").addEventListener("input", render);
+$("filterCategory").addEventListener("change", render);
+$("recoBtn").addEventListener("click", recommend);
+$("chatBtn").addEventListener("click", sendChat);
+$("chatText").addEventListener("keydown", e => { if (e.key === "Enter") sendChat(); });
+addMsg("Hello! I am your travel assistant. Ask me about any place.", "bot");
+render();
+</script>
+</body>
+</html>
